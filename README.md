@@ -127,7 +127,7 @@ For large images, prefer `SourceImage(contentsOf:)` or `SourceImage(data:)`, whi
 
 For a centered crop, use `await ImageEditorDocument(source: source, initialCrop: .aspectRatio(.square))`. To frame a subject, use `InitialCrop(framingAspectRatio:)` with your app's image analysis. See [custom initial crops](docs/custom-initial-crop.md) for automatic face framing and a portrait picker that reuses detection results.
 
-Customize the aspect ratio policy and filters through `ImageEditor.Options`, and every user-visible string through `ImageEditor.LocalizedStrings`. Every label, button title, accessibility label and error message in the editor defaults to English and can be overridden by setting the corresponding property before passing the struct to `ImageEditor.init`. Filters default to an empty list; supply your own `FilterFeature` values through `options.filters`. An effect of your own that every edit of the image should include (an automatic retouch, say) goes in the document's `feature.effects.custom`, evaluated after the editor's adjustments; the editor never edits it, and Reset keeps it. The [sample filters](Dev/Sources/SwiftUIDemo/DemoFilters.swift) are included only in the demo app. For a custom layout and controls, start with [`ImageEditorCanvas`](Sources/BrightroomUI/Shared/Canvas/ImageEditorCanvas.swift), which edits the same document through a binding and leaves committing undo steps to you; put it in an [`ImageEditorCanvasReader`](Sources/BrightroomUI/Shared/Canvas/ImageEditorCanvasReader.swift) to rotate, reset, or apply the crop from your own controls. See the [SwiftUI demo](Dev/Sources/SwiftUIDemo/ContentView.swift) for complete integrations.
+Customize the aspect ratio policy, visible modes, and filters through `ImageEditor.Options`, and every user-visible string through `ImageEditor.LocalizedStrings`. Set `options.modes` to show only the editing modes your app needs (e.g. `[.crop, .adjust]` to hide Blur and Filters); when a single mode is listed the bottom toolbar is hidden automatically. Every label, button title, accessibility label and error message defaults to English and can be overridden by setting the corresponding `LocalizedStrings` property. Filters default to an empty list; supply your own `FilterFeature` values through `options.filters`. An effect of your own that every edit of the image should include (an automatic retouch, say) goes in the document's `feature.effects.custom`, evaluated after the editor's adjustments; the editor never edits it, and Reset keeps it. The [sample filters](Dev/Sources/SwiftUIDemo/DemoFilters.swift) are included only in the demo app. For a custom layout and controls, start with [`ImageEditorCanvas`](Sources/BrightroomUI/Shared/Canvas/ImageEditorCanvas.swift), which edits the same document through a binding and leaves committing undo steps to you; put it in an [`ImageEditorCanvasReader`](Sources/BrightroomUI/Shared/Canvas/ImageEditorCanvasReader.swift) to rotate, reset, or apply the crop from your own controls. See the [SwiftUI demo](Dev/Sources/SwiftUIDemo/ContentView.swift) for complete integrations.
 
 ### Saving and Resuming an Edit
 
@@ -214,6 +214,15 @@ xcodebuild \
 - [Parametric runtime design](docs/parametric-runtime-design.md) — the feature model and custom effects.
 - [Saving parametric edits](docs/parametric-persistence.md) — storing edits in your app's own format, and migrating documents written by `ParametricDocumentCodec`.
 - [Editing engine vision](docs/vision-of-editing.md) — the longer-term direction for parametric editing, and the vocabulary Brightroom's names follow.
+
+## Encamera fork
+
+This fork (`Encamera/Brightroom`) carries two patches on top of upstream:
+
+- **Localizable editor strings** (`localizable-editor-strings`): routes every user-facing string through `ImageEditor.LocalizedStrings` so hosts can ship in non-English locales.
+- **Selectable editor modes** (`selectable-editor-modes`): adds `Options.modes` so hosts can hide modes they don't need.
+
+`main` mirrors `FluidGroup/Brightroom`. The `encamera/*` branches merge both patches for Encamera's pinned dependency. Both changes have been proposed upstream; once upstream releases them, this fork will be retired.
 
 ## Support the Project
 
