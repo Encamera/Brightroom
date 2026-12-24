@@ -1272,6 +1272,8 @@ private struct AdjustmentsControl: View {
               parameter: parameter,
               title: localizedStrings.title(for: parameter),
               isSelected: parameter == selection,
+              labelFont: options.adjustmentLabelFont,
+              iconScale: options.adjustmentIconScale,
               action: { onSelectParameter(parameter) }
             )
           }
@@ -1378,28 +1380,34 @@ struct AdjustmentSliderTick: View {
   }
 }
 
-private struct AdjustmentButton: View {
+struct AdjustmentButton: View {
 
   let parameter: ImageEditor.Adjustment
   let title: String
   let isSelected: Bool
+  /// nil uses the stock font.
+  let labelFont: Font?
+  let iconScale: CGFloat
   let action: () -> Void
 
   var body: some View {
+    let iconMetrics = ImageEditor.Options.adjustmentIconMetrics(scale: iconScale)
+
     Button(action: action) {
       VStack(spacing: 3) {
         Image(systemName: parameter.systemImageName)
-          .font(.system(size: 17, weight: .regular))
+          .font(.system(size: iconMetrics.fontSize, weight: .regular))
           .symbolRenderingMode(.monochrome)
-          .frame(width: 30, height: 22)
+          .frame(width: iconMetrics.frame.width, height: iconMetrics.frame.height)
 
         Text(title)
-          .font(.system(size: 10, weight: isSelected ? .semibold : .regular))
+          .font(labelFont ?? .system(size: 10, weight: isSelected ? .semibold : .regular))
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       }
       .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.55))
-      .frame(width: 64, height: 48)
+      .frame(width: 64 * iconScale)
+      .frame(minHeight: 48 * iconScale)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)

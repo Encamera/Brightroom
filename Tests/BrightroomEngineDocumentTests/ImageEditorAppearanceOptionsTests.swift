@@ -105,6 +105,8 @@ struct ImageEditorAppearanceOptionsTests {
       { $0.adjustments = [.exposure] },
       { $0.accentColor = .green },
       { $0.sliderHaptics = .everyStep },
+      { $0.adjustmentLabelFont = .system(size: 12) },
+      { $0.adjustmentIconScale = 1.1 },
     ]
     for (index, change) in changes.enumerated() {
       var options = Options()
@@ -113,7 +115,58 @@ struct ImageEditorAppearanceOptionsTests {
     }
   }
 
+  // MARK: - Adjustment buttons
+
+  @Test("The default icon scale is 1")
+  func defaultIconScaleIsOne() {
+    #expect(Options().adjustmentIconScale == 1)
+  }
+
+  @Test("The default label font is nil")
+  func defaultLabelFontIsNil() {
+    #expect(Options().adjustmentLabelFont == nil)
+  }
+
+  @Test("Icon metrics scale by ten percent")
+  func iconMetricsScaleByTenPercent() {
+    let metrics = Options.adjustmentIconMetrics(scale: 1.1)
+    #expect(abs(metrics.fontSize - 18.7) < 0.01)
+    #expect(abs(metrics.frame.width - 33) < 0.01)
+    #expect(abs(metrics.frame.height - 24.2) < 0.01)
+  }
+
+  @Test("The stock button keeps its size, and a scaled one fits the row")
+  @MainActor func adjustmentButtonSizes() throws {
+    #expect(try Self.buttonSize(title: "Exposure", font: nil, scale: 1) == CGSize(width: 64, height: 48))
+
+    // The Adjust row is 56 pt high.
+    for title in ["Highlights", "Weichzeichnung", "Farbkorrektur"] {
+      let size = try Self.buttonSize(title: title, font: .system(size: 12), scale: 1.1)
+      #expect(abs(size.width - 70.4) < 1, "\(title)")
+      #expect(size.height <= 56, "\(title)")
+    }
+  }
+
   // MARK: - Helpers
+
+  /// The size an adjustment button takes in the Adjust row.
+  @MainActor private static func buttonSize(
+    title: String,
+    font: Font?,
+    scale: CGFloat
+  ) throws -> CGSize {
+    let renderer = ImageRenderer(
+      content: AdjustmentButton(
+        parameter: .exposure,
+        title: title,
+        isSelected: false,
+        labelFont: font,
+        iconScale: scale,
+        action: {}
+      )
+    )
+    return try #require(renderer.uiImage).size
+  }
 
   private static let accent = Color(.sRGB, red: 0, green: 1, blue: 0)
 

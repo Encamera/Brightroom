@@ -238,6 +238,17 @@ public struct ImageEditor: View {
     ///
     /// Closures can't be compared, so this one is left out of `==`.
     public var onSliderHaptic: (@MainActor () -> Void)? = nil
+
+    /// The font of the names under the Adjust mode's icons.
+    ///
+    /// nil keeps the stock 10 pt system font, semibold when selected. A host
+    /// font is used as it is, selected or not. A name too long for its button
+    /// shrinks to fit.
+    public var adjustmentLabelFont: Font? = nil
+
+    /// Multiplies the size of the Adjust mode's icons (17 pt in a 30×22 frame)
+    /// and of their buttons. 1 is the stock size.
+    public var adjustmentIconScale: CGFloat = 1
     #endif
 
     public init() {
@@ -257,6 +268,8 @@ public struct ImageEditor: View {
         && lhs.adjustments == rhs.adjustments
         && lhs.accentColor == rhs.accentColor
         && lhs.sliderHaptics == rhs.sliderHaptics
+        && lhs.adjustmentLabelFont == rhs.adjustmentLabelFont
+        && lhs.adjustmentIconScale == rhs.adjustmentIconScale
       #else
       return true
       #endif
@@ -402,9 +415,16 @@ extension ImageEditor.Options {
   }
 }
 
-// MARK: - Adjust slider haptics
+// MARK: - Adjust mode appearance
 
 extension ImageEditor.Options {
+
+  /// The font size and frame of an Adjust mode icon at `scale`.
+  static func adjustmentIconMetrics(
+    scale: CGFloat
+  ) -> (fontSize: CGFloat, frame: CGSize) {
+    (17 * scale, CGSize(width: 30 * scale, height: 22 * scale))
+  }
 
   /// The distance between two steps of the Adjust slider, in slider units.
   static let adjustmentSliderStep: Double = 4
