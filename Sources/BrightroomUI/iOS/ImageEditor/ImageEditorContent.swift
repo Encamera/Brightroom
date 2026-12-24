@@ -165,6 +165,7 @@ struct ImageEditorContent: View {
             .layoutPriority(1)
 
             ControlHost(
+              options: options,
               mode: editingMode,
               originalAspectRatio: originalAspectRatio,
               aspectRatioSelection: aspectRatioSelection,
@@ -173,7 +174,6 @@ struct ImageEditorContent: View {
               filters: options.filters,
               filterPreviewBaseImage: previewSourceLoader.previewSource?.thumbnail,
               currentFeature: displayedFeature,
-              adjustments: ImageEditor.Options.resolvedAdjustments(from: options.adjustments),
               adjustmentParameter: adjustmentParameter,
               localizedStrings: localizedStrings,
               straightenAngle: straightenAngle,
@@ -704,6 +704,7 @@ private struct CanvasHost: View {
 
 private struct ControlHost: View {
 
+  let options: ImageEditor.Options
   let mode: ImageEditor.Mode
   let originalAspectRatio: AspectRatio?
   let aspectRatioSelection: AspectRatioSelection
@@ -712,7 +713,6 @@ private struct ControlHost: View {
   let filters: [FilterFeature]
   let filterPreviewBaseImage: CIImage?
   let currentFeature: ImageEditorFeature?
-  let adjustments: [ImageEditor.Adjustment]
   let adjustmentParameter: ImageEditor.Adjustment
   let localizedStrings: ImageEditor.LocalizedStrings
   let straightenAngle: Angle?
@@ -770,7 +770,7 @@ private struct ControlHost: View {
 
       case .adjust:
         AdjustmentsControl(
-          adjustments: adjustments,
+          options: options,
           selection: adjustmentParameter,
           sliderValue: currentFeature.map {
             adjustmentParameter.sliderValue(in: $0)
@@ -1245,7 +1245,7 @@ private struct FilterChip: View {
 /// Parameter selector plus value slider for ImageEditor's Adjust mode.
 private struct AdjustmentsControl: View {
 
-  let adjustments: [ImageEditor.Adjustment]
+  let options: ImageEditor.Options
   let selection: ImageEditor.Adjustment
   let sliderValue: Double
   let localizedStrings: ImageEditor.LocalizedStrings
@@ -1267,7 +1267,7 @@ private struct AdjustmentsControl: View {
     VStack(spacing: 4) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 16) {
-          ForEach(adjustments) { parameter in
+          ForEach(ImageEditor.Options.resolvedAdjustments(from: options.adjustments)) { parameter in
             AdjustmentButton(
               parameter: parameter,
               title: localizedStrings.title(for: parameter),
@@ -1317,8 +1317,7 @@ private struct AdjustmentsControl: View {
               .animation(.spring, value: sliderValue == 0)
           },
           tick: { context in
-            Capsule()
-              .foregroundStyle(context.isMajor ? Color.primary : Color.secondary)
+            AdjustmentSliderTick(context: context, accentColor: options.accentColor)
           }
         )
         .id(selection)
@@ -1347,6 +1346,29 @@ private struct AdjustmentsControl: View {
         onSetValue(rounded)
       }
     )
+  }
+}
+
+/// A tick of the Adjust slider, which takes the accent color as it reaches the
+/// center line.
+///
+/// White, the default accent, leaves the center tick in its primary or
+/// secondary color.
+struct AdjustmentSliderTick: View {
+
+  let context: SteppedSliderTickContext
+  let accentColor: Color
+
+  var body: some View {
+    Capsule()
+      .foregroundStyle(context.isMajor ? Color.primary : Color.secondary)
+      .overlay {
+        if accentColor != .white {
+          Capsule()
+            .foregroundStyle(accentColor)
+            .opacity(context.activeProgress)
+        }
+      }
   }
 }
 

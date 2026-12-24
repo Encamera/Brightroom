@@ -216,6 +216,12 @@ public struct ImageEditor: View {
     /// only removes its control: a value the document already has for it is
     /// still rendered, and Reset still clears it.
     public var adjustments: [ImageEditor.Adjustment] = ImageEditor.Adjustment.allCases
+
+    /// The color of the Adjust slider's center line.
+    ///
+    /// Defaults to white, which keeps the center line in the same color as
+    /// the other ticks. The Crop and Blur sliders don't use it.
+    public var accentColor: Color = .white
     #endif
 
     public init() {

@@ -153,11 +153,15 @@ struct SteppedSliderConfiguration<TopMarker: View, Tick: View> {
     style.contentHeight
   }
 
-  func tickContext(for index: Int) -> SteppedSliderTickContext {
+  func tickContext(
+    for index: Int,
+    activeProgress: CGFloat
+  ) -> SteppedSliderTickContext {
     .init(
       index: index,
       value: rawValue(for: index),
-      isMajor: index.isMultiple(of: max(1, style.majorTickInterval))
+      isMajor: index.isMultiple(of: max(1, style.majorTickInterval)),
+      activeProgress: activeProgress
     )
   }
 
@@ -640,12 +644,16 @@ private struct SteppedSliderTrackView<TopMarker: View, Tick: View>: View {
   var body: some View {
     HStack(spacing: configuration.style.tickSpacing) {
       ForEach(0...configuration.normalizedStepCount, id: \.self) { index in
-        let context = configuration.tickContext(for: index)
+        let activeProgress = activeProgress(for: index)
+        let context = configuration.tickContext(
+          for: index,
+          activeProgress: activeProgress
+        )
 
         SteppedSliderTickItem(
           context: context,
           style: configuration.style,
-          activeProgress: activeProgress(for: index),
+          activeProgress: activeProgress,
           topMarker: configuration.topMarker,
           tick: configuration.tick
         )
@@ -771,6 +779,9 @@ struct SteppedSliderTickContext {
   let index: Int
   let value: Double
   let isMajor: Bool
+  /// How close the tick is to the slider's center line: 1 at the center, 0
+  /// one tick away or farther.
+  var activeProgress: CGFloat = 0
 }
 
 private extension Double {
