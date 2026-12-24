@@ -61,8 +61,7 @@ struct ImageEditorContent: View {
   @State private var isSelectingAspectRatio = false
   @State private var editingMode: ImageEditor.Mode
   @State private var localBlurState = LocalBlurState()
-  @State private var adjustmentParameter: ImageEditor.Adjustment =
-    .exposure
+  @State private var adjustmentParameter: ImageEditor.Adjustment
 
   init(
     document: Binding<ImageEditorDocument>,
@@ -80,6 +79,8 @@ struct ImageEditorContent: View {
     self.onCancel = onCancel
     let resolved = ImageEditor.Options.resolvedModes(from: options.modes)
     self._editingMode = State(initialValue: resolved.first ?? .crop)
+    let resolvedAdjustments = ImageEditor.Options.resolvedAdjustments(from: options.adjustments)
+    self._adjustmentParameter = State(initialValue: resolvedAdjustments.first ?? .exposure)
     self._session = State(
       initialValue: ImageEditorSession(documentAtStart: document.wrappedValue)
     )
@@ -164,6 +165,7 @@ struct ImageEditorContent: View {
             .layoutPriority(1)
 
             ControlHost(
+              options: options,
               mode: editingMode,
               originalAspectRatio: originalAspectRatio,
               aspectRatioSelection: aspectRatioSelection,
@@ -702,6 +704,7 @@ private struct CanvasHost: View {
 
 private struct ControlHost: View {
 
+  let options: ImageEditor.Options
   let mode: ImageEditor.Mode
   let originalAspectRatio: AspectRatio?
   let aspectRatioSelection: AspectRatioSelection
@@ -767,6 +770,12 @@ private struct ControlHost: View {
 
       case .adjust:
         AdjustmentsControl(
+          options: options,
+          modifiedAdjustments: Set(
+            ImageEditor.Adjustment.allCases.filter { adjustment in
+              currentFeature.map(adjustment.isModified(in:)) ?? false
+            }
+          ),
           selection: adjustmentParameter,
           sliderValue: currentFeature.map {
             adjustmentParameter.sliderValue(in: $0)
@@ -1241,6 +1250,10 @@ private struct FilterChip: View {
 /// Parameter selector plus value slider for ImageEditor's Adjust mode.
 private struct AdjustmentsControl: View {
 
+  let options: ImageEditor.Options
+  /// The adjustments that differ from their defaults, a value being dragged
+  /// included.
+  let modifiedAdjustments: Set<ImageEditor.Adjustment>
   let selection: ImageEditor.Adjustment
   let sliderValue: Double
   let localizedStrings: ImageEditor.LocalizedStrings
@@ -1262,11 +1275,16 @@ private struct AdjustmentsControl: View {
     VStack(spacing: 4) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 16) {
-          ForEach(ImageEditor.Adjustment.allCases) { parameter in
+          ForEach(ImageEditor.Options.resolvedAdjustments(from: options.adjustments)) { parameter in
             AdjustmentButton(
               parameter: parameter,
               title: localizedStrings.title(for: parameter),
               isSelected: parameter == selection,
+              isModified: modifiedAdjustments.contains(parameter),
+              localizedStrings: localizedStrings,
+              accentColor: options.accentColor,
+              labelFont: options.adjustmentLabelFont,
+              iconScale: options.adjustmentIconScale,
               action: { onSelectParameter(parameter) }
             )
           }
@@ -1287,20 +1305,26 @@ private struct AdjustmentsControl: View {
           range: sliderRange,
           stepCount: Int(
             (sliderRange.upperBound - sliderRange.lowerBound)
-              / 4
+              / ImageEditor.Options.adjustmentSliderStep
           ),
           style: .imageEditorAdjustmentSlider,
           resetValue: 0,
           snapsToTicksOnEditingEnd: false,
           transform: { $0.rounded() },
           hapticIdentity: { value in
-            let step = Int(value.rounded())
-            return step.isMultiple(of: 25) ? AnyHashable(step) : nil
+            ImageEditor.Options.sliderHapticIdentity(
+              value: value,
+              haptics: options.sliderHaptics
+            )
           },
           onHaptic: {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred(
-              intensity: 0.35
-            )
+            if let onSliderHaptic = options.onSliderHaptic {
+              onSliderHaptic()
+            } else {
+              UIImpactFeedbackGenerator(style: .light).impactOccurred(
+                intensity: 0.35
+              )
+            }
           },
           onEditingEnded: { value in
             onEndValue(value.rounded())
@@ -1312,8 +1336,7 @@ private struct AdjustmentsControl: View {
               .animation(.spring, value: sliderValue == 0)
           },
           tick: { context in
-            Capsule()
-              .foregroundStyle(context.isMajor ? Color.primary : Color.secondary)
+            AdjustmentSliderTick(context: context, accentColor: options.accentColor)
           }
         )
         .id(selection)
@@ -1345,32 +1368,76 @@ private struct AdjustmentsControl: View {
   }
 }
 
-private struct AdjustmentButton: View {
+/// A tick of the Adjust slider, which takes the accent color as it reaches the
+/// center line.
+///
+/// White, the default accent, leaves the center tick in its primary or
+/// secondary color.
+struct AdjustmentSliderTick: View {
+
+  let context: SteppedSliderTickContext
+  let accentColor: Color
+
+  var body: some View {
+    Capsule()
+      .foregroundStyle(context.isMajor ? Color.primary : Color.secondary)
+      .overlay {
+        if accentColor != .white {
+          Capsule()
+            .foregroundStyle(accentColor)
+            .opacity(context.activeProgress)
+        }
+      }
+  }
+}
+
+struct AdjustmentButton: View {
 
   let parameter: ImageEditor.Adjustment
   let title: String
   let isSelected: Bool
+  let isModified: Bool
+  let localizedStrings: ImageEditor.LocalizedStrings
+  let accentColor: Color
+  /// nil uses the stock font.
+  let labelFont: Font?
+  let iconScale: CGFloat
   let action: () -> Void
 
   var body: some View {
+    let iconMetrics = ImageEditor.Options.adjustmentIconMetrics(scale: iconScale)
+
     Button(action: action) {
       VStack(spacing: 3) {
         Image(systemName: parameter.systemImageName)
-          .font(.system(size: 17, weight: .regular))
+          .font(.system(size: iconMetrics.fontSize, weight: .regular))
           .symbolRenderingMode(.monochrome)
-          .frame(width: 30, height: 22)
+          .frame(width: iconMetrics.frame.width, height: iconMetrics.frame.height)
 
         Text(title)
-          .font(.system(size: 10, weight: isSelected ? .semibold : .regular))
+          .font(labelFont ?? .system(size: 10, weight: isSelected ? .semibold : .regular))
           .lineLimit(1)
           .minimumScaleFactor(0.7)
       }
       .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.55))
-      .frame(width: 64, height: 48)
+      // An overlay in the margin below the label, so that the dot never moves
+      // the icon and the label.
+      .overlay(alignment: .bottom) {
+        Circle()
+          .fill(accentColor)
+          .frame(width: 4, height: 4)
+          .opacity(isModified ? 1 : 0)
+          .animation(.easeInOut(duration: 0.15), value: isModified)
+          .offset(y: 5)
+      }
+      .frame(width: 64 * iconScale)
+      .frame(minHeight: 48 * iconScale)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)
-    .accessibilityValue(isSelected ? "selected" : "not selected")
+    .accessibilityValue(
+      localizedStrings.accessibilityValue(isSelected: isSelected, isModified: isModified)
+    )
     .accessibilityIdentifier(parameter.accessibilityIdentifier)
   }
 }

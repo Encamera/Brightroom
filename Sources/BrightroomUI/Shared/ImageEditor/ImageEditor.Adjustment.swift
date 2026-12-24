@@ -30,7 +30,7 @@ extension ImageEditor {
   /// value onto the corresponding member of the feature: a member of
   /// `ImageEditorFeature.Effects`, evaluated before the local blur and the
   /// final crop, or `ImageEditorFeature.vignette`, evaluated after the crop.
-  enum Adjustment: CaseIterable, Identifiable, Equatable {
+  public enum Adjustment: CaseIterable, Identifiable, Equatable, Sendable {
     case exposure
     case brightness
     case contrast
@@ -44,7 +44,7 @@ extension ImageEditor {
     case vignette
     case grain
 
-    var id: Self { self }
+    public var id: Self { self }
 
     var title: String {
       switch self {
@@ -153,6 +153,20 @@ extension ImageEditor {
       }
 
       return (filterValue / maximumFilterValue * 100).rounded()
+    }
+
+    /// Whether this adjustment differs from its default in `feature`.
+    func isModified(in feature: ImageEditorFeature) -> Bool {
+      switch self {
+      case .colorGrading:
+        return (feature.effects.colorGrading ?? .init()) != ColorGradingFeature()
+      case .grain:
+        return (feature.effects.grain?.amount ?? 0) != 0
+      case .exposure, .brightness, .contrast, .saturation, .vibrance, .warmth,
+        .highlights, .shadows, .gaussianBlur, .vignette:
+        // Zero is every slider's neutral value.
+        return abs(sliderValue(in: feature)) > 0.000_001
+      }
     }
 
     /// Writes a slider value into the feature.

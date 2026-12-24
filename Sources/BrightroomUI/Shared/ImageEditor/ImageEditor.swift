@@ -141,6 +141,8 @@ public struct ImageEditor: View {
     public var blurAdjustment: String = "Blur"
     public var vignette: String = "Vignette"
     public var grain: String = "Grain"
+    /// VoiceOver value of an adjustment that differs from its default.
+    public var modified: String = "Modified"
 
     // MARK: Color grading
 
@@ -207,10 +209,73 @@ public struct ImageEditor: View {
     /// when no filter presets are supplied. An empty array is treated
     /// as all modes.
     public var modes: [ImageEditor.Mode] = ImageEditor.Mode.allCases
+
+    /// The adjustments to show in the Adjust mode, in order.
+    ///
+    /// Defaults to every adjustment. Pass a subset to hide adjustments the
+    /// host doesn't offer; the first one is selected when the editor opens.
+    /// An empty array is treated as all adjustments. Hiding an adjustment
+    /// only removes its control: a value the document already has for it is
+    /// still rendered, and Reset still clears it.
+    public var adjustments: [ImageEditor.Adjustment] = ImageEditor.Adjustment.allCases
+
+    /// The color of the Adjust slider's center line, and of the dot under
+    /// each adjustment whose value was changed.
+    ///
+    /// Defaults to white, which keeps the center line in the same color as
+    /// the other ticks. The Crop and Blur sliders don't use it.
+    public var accentColor: Color = .white
+
+    /// How often the Adjust slider plays a haptic.
+    public enum SliderHaptics: Equatable, Sendable {
+      /// Every 25 units.
+      case everyMajorTick
+      /// Every slider step, 4 units apart.
+      case everyStep
+    }
+
+    public var sliderHaptics: SliderHaptics = .everyMajorTick
+
+    /// Played for each haptic of the Adjust slider. nil plays the stock light
+    /// impact.
+    ///
+    /// Closures can't be compared, so this one is left out of `==`.
+    public var onSliderHaptic: (@MainActor () -> Void)? = nil
+
+    /// The font of the names under the Adjust mode's icons.
+    ///
+    /// nil keeps the stock 10 pt system font, semibold when selected. A host
+    /// font is used as it is, selected or not. A name too long for its button
+    /// shrinks to fit.
+    public var adjustmentLabelFont: Font? = nil
+
+    /// Multiplies the size of the Adjust mode's icons (17 pt in a 30×22 frame)
+    /// and of their buttons. 1 is the stock size.
+    public var adjustmentIconScale: CGFloat = 1
     #endif
 
     public init() {
 
+    }
+
+    /// Compares every option except `onSliderHaptic`.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+      guard
+        lhs.aspectRatioPolicy == rhs.aspectRatioPolicy,
+        lhs.filters == rhs.filters
+      else {
+        return false
+      }
+      #if os(iOS)
+      return lhs.modes == rhs.modes
+        && lhs.adjustments == rhs.adjustments
+        && lhs.accentColor == rhs.accentColor
+        && lhs.sliderHaptics == rhs.sliderHaptics
+        && lhs.adjustmentLabelFont == rhs.adjustmentLabelFont
+        && lhs.adjustmentIconScale == rhs.adjustmentIconScale
+      #else
+      return true
+      #endif
     }
   }
 
@@ -298,6 +363,12 @@ extension ImageEditor.LocalizedStrings {
     }
   }
 
+  /// The VoiceOver value of an adjustment's button.
+  func accessibilityValue(isSelected: Bool, isModified: Bool) -> String {
+    let selection = isSelected ? "selected" : "not selected"
+    return isModified ? "\(modified), \(selection)" : selection
+  }
+
   func title(for adjustment: ImageEditor.Adjustment) -> String {
     switch adjustment {
     case .exposure: return exposure
@@ -317,7 +388,7 @@ extension ImageEditor.LocalizedStrings {
 }
 #endif
 
-// MARK: - Mode resolution
+// MARK: - Mode and adjustment resolution
 
 #if os(iOS)
 extension ImageEditor.Options {
@@ -334,11 +405,52 @@ extension ImageEditor.Options {
     return unique.isEmpty ? ImageEditor.Mode.allCases : unique
   }
 
+  /// The adjustments the Adjust mode will show, deduped, order-preserved.
+  ///
+  /// An empty input falls back to every adjustment.
+  public static func resolvedAdjustments(
+    from adjustments: [ImageEditor.Adjustment]
+  ) -> [ImageEditor.Adjustment] {
+    var seen = Set<ImageEditor.Adjustment>()
+    let unique = adjustments.filter { seen.insert($0).inserted }
+    return unique.isEmpty ? ImageEditor.Adjustment.allCases : unique
+  }
+
   /// Whether the mode toolbar should be visible.
   public static func shouldShowModeToolbar(
     resolvedModes: [ImageEditor.Mode]
   ) -> Bool {
     resolvedModes.count > 1
+  }
+}
+
+// MARK: - Adjust mode appearance
+
+extension ImageEditor.Options {
+
+  /// The font size and frame of an Adjust mode icon at `scale`.
+  static func adjustmentIconMetrics(
+    scale: CGFloat
+  ) -> (fontSize: CGFloat, frame: CGSize) {
+    (17 * scale, CGSize(width: 30 * scale, height: 22 * scale))
+  }
+
+  /// The distance between two steps of the Adjust slider, in slider units.
+  static let adjustmentSliderStep: Double = 4
+
+  /// Identifies the haptic for an Adjust slider value: one plays when the
+  /// identity changes to a new value, and none plays for nil.
+  static func sliderHapticIdentity(
+    value: Double,
+    haptics: SliderHaptics
+  ) -> AnyHashable? {
+    switch haptics {
+    case .everyMajorTick:
+      let value = Int(value.rounded())
+      return value.isMultiple(of: 25) ? AnyHashable(value) : nil
+    case .everyStep:
+      return AnyHashable(Int((value / adjustmentSliderStep).rounded()))
+    }
   }
 }
 #endif

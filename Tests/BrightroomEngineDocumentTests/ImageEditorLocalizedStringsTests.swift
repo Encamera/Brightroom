@@ -56,6 +56,7 @@ import Testing
     #expect(strings.blurAdjustment == "Blur")
     #expect(strings.vignette == "Vignette")
     #expect(strings.grain == "Grain")
+    #expect(strings.modified == "Modified")
   }
 
   @Test func defaultColorGradingStrings() {
@@ -183,6 +184,7 @@ import Testing
     strings.blurAdjustment = "Weichzeichnung"
     strings.vignette = "Vignette"
     strings.grain = "Filmkorn"
+    strings.modified = "Geändert"
     strings.tonalRange = "Tonwertbereich"
     strings.hue = "Farbton"
     strings.gradingSaturation = "Sättigung"
