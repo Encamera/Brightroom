@@ -149,6 +149,38 @@ struct ImageEditorAccessibilityTests {
     #expect(drawing.isEnabled, "Blur paints once the blur is removed.")
   }
 
+  /// With `.everyStep`, the Adjust slider plays the host's haptic once for
+  /// each step.
+  @Test func `The Adjust slider plays the host haptic on every step`() async throws {
+    let host = Host(try DocumentTestFixtures.makeDocument())
+    var hapticCount = 0
+    var options = ImageEditor.Options()
+    options.modes = [.adjust]
+    options.adjustments = [.saturation]
+    options.sliderHaptics = .everyStep
+    options.onSliderHaptic = { hapticCount += 1 }
+    let mounted = mountEditor(
+      ImageEditor(document: host.binding, options: options, onDone: {})
+    )
+    defer { mounted.window.isHidden = true }
+
+    try await mounted.wait(
+      until: { findSlider(in: mounted.host.view)?.isEnabled == true },
+      "The Adjust slider never became enabled."
+    )
+    let slider = try #require(findSlider(in: mounted.host.view))
+    #expect(hapticCount == 0)
+
+    for step in 1...10 {
+      slider.accessibilityIncrement()
+      try await mounted.wait(
+        until: { ImageEditor.Adjustment.saturation.sliderValue(in: host.document.feature) == Double(step * 4) },
+        "Step \(step) was not written."
+      )
+      #expect(hapticCount == step)
+    }
+  }
+
   /// The `SteppedSliderControl` on screen (generic, so matched by name).
   private func findSlider(in view: UIView) -> UIControl? {
     if let control = view as? UIControl, "\(type(of: control))".hasPrefix("SteppedSliderControl") {

@@ -1292,20 +1292,26 @@ private struct AdjustmentsControl: View {
           range: sliderRange,
           stepCount: Int(
             (sliderRange.upperBound - sliderRange.lowerBound)
-              / 4
+              / ImageEditor.Options.adjustmentSliderStep
           ),
           style: .imageEditorAdjustmentSlider,
           resetValue: 0,
           snapsToTicksOnEditingEnd: false,
           transform: { $0.rounded() },
           hapticIdentity: { value in
-            let step = Int(value.rounded())
-            return step.isMultiple(of: 25) ? AnyHashable(step) : nil
+            ImageEditor.Options.sliderHapticIdentity(
+              value: value,
+              haptics: options.sliderHaptics
+            )
           },
           onHaptic: {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred(
-              intensity: 0.35
-            )
+            if let onSliderHaptic = options.onSliderHaptic {
+              onSliderHaptic()
+            } else {
+              UIImpactFeedbackGenerator(style: .light).impactOccurred(
+                intensity: 0.35
+              )
+            }
           },
           onEditingEnded: { value in
             onEndValue(value.rounded())

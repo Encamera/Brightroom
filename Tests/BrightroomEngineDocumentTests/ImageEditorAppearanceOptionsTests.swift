@@ -66,6 +66,53 @@ struct ImageEditorAppearanceOptionsTests {
     #expect(center == away)
   }
 
+  // MARK: - Slider haptics
+
+  @Test("Major-tick haptics fire on multiples of 25")
+  func majorTickHapticsFireOnMultiplesOf25() {
+    #expect(Options().sliderHaptics == .everyMajorTick)
+    #expect(Options.sliderHapticIdentity(value: 25, haptics: .everyMajorTick) != nil)
+    #expect(Options.sliderHapticIdentity(value: -50, haptics: .everyMajorTick) != nil)
+    #expect(Options.sliderHapticIdentity(value: 24, haptics: .everyMajorTick) == nil)
+  }
+
+  @Test("Every-step haptics give each step its own identity")
+  func everyStepHapticsGiveEachStepItsOwnIdentity() {
+    let identities = [0.0, 4, 8].map {
+      Options.sliderHapticIdentity(value: $0, haptics: .everyStep)
+    }
+    #expect(!identities.contains(nil))
+    #expect(Set(identities).count == 3)
+    #expect(
+      Options.sliderHapticIdentity(value: 4, haptics: .everyStep)
+        == Options.sliderHapticIdentity(value: 5, haptics: .everyStep)
+    )
+  }
+
+  @Test("Options equality ignores the haptic closure")
+  func optionsEqualityIgnoresTheHapticClosure() {
+    var options = Options()
+    options.onSliderHaptic = {}
+    #expect(options == Options())
+  }
+
+  @Test("Options equality compares every other option")
+  func optionsEqualityComparesEveryOtherOption() {
+    let changes: [(inout Options) -> Void] = [
+      { $0.aspectRatioPolicy = .freeform },
+      { $0.filters = [.init(name: "A", id: "a", effects: [])] },
+      { $0.modes = [.adjust] },
+      { $0.adjustments = [.exposure] },
+      { $0.accentColor = .green },
+      { $0.sliderHaptics = .everyStep },
+    ]
+    for (index, change) in changes.enumerated() {
+      var options = Options()
+      change(&options)
+      #expect(options != Options(), "change \(index)")
+    }
+  }
+
   // MARK: - Helpers
 
   private static let accent = Color(.sRGB, red: 0, green: 1, blue: 0)

@@ -222,10 +222,44 @@ public struct ImageEditor: View {
     /// Defaults to white, which keeps the center line in the same color as
     /// the other ticks. The Crop and Blur sliders don't use it.
     public var accentColor: Color = .white
+
+    /// How often the Adjust slider plays a haptic.
+    public enum SliderHaptics: Equatable, Sendable {
+      /// Every 25 units.
+      case everyMajorTick
+      /// Every slider step, 4 units apart.
+      case everyStep
+    }
+
+    public var sliderHaptics: SliderHaptics = .everyMajorTick
+
+    /// Played for each haptic of the Adjust slider. nil plays the stock light
+    /// impact.
+    ///
+    /// Closures can't be compared, so this one is left out of `==`.
+    public var onSliderHaptic: (@MainActor () -> Void)? = nil
     #endif
 
     public init() {
 
+    }
+
+    /// Compares every option except `onSliderHaptic`.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+      guard
+        lhs.aspectRatioPolicy == rhs.aspectRatioPolicy,
+        lhs.filters == rhs.filters
+      else {
+        return false
+      }
+      #if os(iOS)
+      return lhs.modes == rhs.modes
+        && lhs.adjustments == rhs.adjustments
+        && lhs.accentColor == rhs.accentColor
+        && lhs.sliderHaptics == rhs.sliderHaptics
+      #else
+      return true
+      #endif
     }
   }
 
@@ -365,6 +399,29 @@ extension ImageEditor.Options {
     resolvedModes: [ImageEditor.Mode]
   ) -> Bool {
     resolvedModes.count > 1
+  }
+}
+
+// MARK: - Adjust slider haptics
+
+extension ImageEditor.Options {
+
+  /// The distance between two steps of the Adjust slider, in slider units.
+  static let adjustmentSliderStep: Double = 4
+
+  /// Identifies the haptic for an Adjust slider value: one plays when the
+  /// identity changes to a new value, and none plays for nil.
+  static func sliderHapticIdentity(
+    value: Double,
+    haptics: SliderHaptics
+  ) -> AnyHashable? {
+    switch haptics {
+    case .everyMajorTick:
+      let value = Int(value.rounded())
+      return value.isMultiple(of: 25) ? AnyHashable(value) : nil
+    case .everyStep:
+      return AnyHashable(Int((value / adjustmentSliderStep).rounded()))
+    }
   }
 }
 #endif
