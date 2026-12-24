@@ -217,12 +217,14 @@ xcodebuild \
 
 ## Encamera fork
 
-This fork (`Encamera/Brightroom`) carries two patches on top of upstream:
+This fork (`Encamera/Brightroom`) carries these patches on top of upstream:
 
 - **Localizable editor strings** (`localizable-editor-strings`): routes every user-facing string through `ImageEditor.LocalizedStrings` so hosts can ship in non-English locales.
 - **Selectable editor modes** (`selectable-editor-modes`): adds `Options.modes` so hosts can hide modes they don't need.
+- **Selectable adjustments**: adds `Options.adjustments` so hosts can hide single adjustments of the Adjust mode.
+- **Adjust mode appearance**: adds `Options.accentColor`, `sliderHaptics`, `onSliderHaptic`, `adjustmentLabelFont` and `adjustmentIconScale`, and shows a dot under each adjustment whose value was changed.
 
-`main` mirrors `FluidGroup/Brightroom`. The `encamera/*` branches merge both patches for Encamera's pinned dependency. Both changes have been proposed upstream; once upstream releases them, this fork will be retired.
+`main` mirrors `FluidGroup/Brightroom`. The `encamera/*` branches merge the patches for Encamera's pinned dependency. The first two have been proposed upstream; once upstream releases every patch, this fork will be retired.
 
 ## Support the Project
 
