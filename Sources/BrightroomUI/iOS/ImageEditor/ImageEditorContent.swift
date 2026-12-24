@@ -771,6 +771,11 @@ private struct ControlHost: View {
       case .adjust:
         AdjustmentsControl(
           options: options,
+          modifiedAdjustments: Set(
+            ImageEditor.Adjustment.allCases.filter { adjustment in
+              currentFeature.map(adjustment.isModified(in:)) ?? false
+            }
+          ),
           selection: adjustmentParameter,
           sliderValue: currentFeature.map {
             adjustmentParameter.sliderValue(in: $0)
@@ -1246,6 +1251,9 @@ private struct FilterChip: View {
 private struct AdjustmentsControl: View {
 
   let options: ImageEditor.Options
+  /// The adjustments that differ from their defaults, a value being dragged
+  /// included.
+  let modifiedAdjustments: Set<ImageEditor.Adjustment>
   let selection: ImageEditor.Adjustment
   let sliderValue: Double
   let localizedStrings: ImageEditor.LocalizedStrings
@@ -1272,6 +1280,9 @@ private struct AdjustmentsControl: View {
               parameter: parameter,
               title: localizedStrings.title(for: parameter),
               isSelected: parameter == selection,
+              isModified: modifiedAdjustments.contains(parameter),
+              localizedStrings: localizedStrings,
+              accentColor: options.accentColor,
               labelFont: options.adjustmentLabelFont,
               iconScale: options.adjustmentIconScale,
               action: { onSelectParameter(parameter) }
@@ -1385,6 +1396,9 @@ struct AdjustmentButton: View {
   let parameter: ImageEditor.Adjustment
   let title: String
   let isSelected: Bool
+  let isModified: Bool
+  let localizedStrings: ImageEditor.LocalizedStrings
+  let accentColor: Color
   /// nil uses the stock font.
   let labelFont: Font?
   let iconScale: CGFloat
@@ -1406,12 +1420,24 @@ struct AdjustmentButton: View {
           .minimumScaleFactor(0.7)
       }
       .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.55))
+      // An overlay in the margin below the label, so that the dot never moves
+      // the icon and the label.
+      .overlay(alignment: .bottom) {
+        Circle()
+          .fill(accentColor)
+          .frame(width: 4, height: 4)
+          .opacity(isModified ? 1 : 0)
+          .animation(.easeInOut(duration: 0.15), value: isModified)
+          .offset(y: 5)
+      }
       .frame(width: 64 * iconScale)
       .frame(minHeight: 48 * iconScale)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)
-    .accessibilityValue(isSelected ? "selected" : "not selected")
+    .accessibilityValue(
+      localizedStrings.accessibilityValue(isSelected: isSelected, isModified: isModified)
+    )
     .accessibilityIdentifier(parameter.accessibilityIdentifier)
   }
 }

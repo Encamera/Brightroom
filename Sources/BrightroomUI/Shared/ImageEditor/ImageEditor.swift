@@ -141,6 +141,8 @@ public struct ImageEditor: View {
     public var blurAdjustment: String = "Blur"
     public var vignette: String = "Vignette"
     public var grain: String = "Grain"
+    /// VoiceOver value of an adjustment that differs from its default.
+    public var modified: String = "Modified"
 
     // MARK: Color grading
 
@@ -217,7 +219,8 @@ public struct ImageEditor: View {
     /// still rendered, and Reset still clears it.
     public var adjustments: [ImageEditor.Adjustment] = ImageEditor.Adjustment.allCases
 
-    /// The color of the Adjust slider's center line.
+    /// The color of the Adjust slider's center line, and of the dot under
+    /// each adjustment whose value was changed.
     ///
     /// Defaults to white, which keeps the center line in the same color as
     /// the other ticks. The Crop and Blur sliders don't use it.
@@ -358,6 +361,12 @@ extension ImageEditor.LocalizedStrings {
     case .filters: return filtersMode
     case .adjust: return adjustmentsMode
     }
+  }
+
+  /// The VoiceOver value of an adjustment's button.
+  func accessibilityValue(isSelected: Bool, isModified: Bool) -> String {
+    let selection = isSelected ? "selected" : "not selected"
+    return isModified ? "\(modified), \(selection)" : selection
   }
 
   func title(for adjustment: ImageEditor.Adjustment) -> String {

@@ -155,6 +155,20 @@ extension ImageEditor {
       return (filterValue / maximumFilterValue * 100).rounded()
     }
 
+    /// Whether this adjustment differs from its default in `feature`.
+    func isModified(in feature: ImageEditorFeature) -> Bool {
+      switch self {
+      case .colorGrading:
+        return (feature.effects.colorGrading ?? .init()) != ColorGradingFeature()
+      case .grain:
+        return (feature.effects.grain?.amount ?? 0) != 0
+      case .exposure, .brightness, .contrast, .saturation, .vibrance, .warmth,
+        .highlights, .shadows, .gaussianBlur, .vignette:
+        // Zero is every slider's neutral value.
+        return abs(sliderValue(in: feature)) > 0.000_001
+      }
+    }
+
     /// Writes a slider value into the feature.
     ///
     /// An existing effect is updated in place, so its parameters the slider

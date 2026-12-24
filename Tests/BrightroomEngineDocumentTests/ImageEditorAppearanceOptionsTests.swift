@@ -160,6 +160,9 @@ struct ImageEditorAppearanceOptionsTests {
         parameter: .exposure,
         title: title,
         isSelected: false,
+        isModified: true,
+        localizedStrings: .init(),
+        accentColor: .white,
         labelFont: font,
         iconScale: scale,
         action: {}
