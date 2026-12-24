@@ -207,6 +207,15 @@ public struct ImageEditor: View {
     /// when no filter presets are supplied. An empty array is treated
     /// as all modes.
     public var modes: [ImageEditor.Mode] = ImageEditor.Mode.allCases
+
+    /// The adjustments to show in the Adjust mode, in order.
+    ///
+    /// Defaults to every adjustment. Pass a subset to hide adjustments the
+    /// host doesn't offer; the first one is selected when the editor opens.
+    /// An empty array is treated as all adjustments. Hiding an adjustment
+    /// only removes its control: a value the document already has for it is
+    /// still rendered, and Reset still clears it.
+    public var adjustments: [ImageEditor.Adjustment] = ImageEditor.Adjustment.allCases
     #endif
 
     public init() {
@@ -317,7 +326,7 @@ extension ImageEditor.LocalizedStrings {
 }
 #endif
 
-// MARK: - Mode resolution
+// MARK: - Mode and adjustment resolution
 
 #if os(iOS)
 extension ImageEditor.Options {
@@ -332,6 +341,17 @@ extension ImageEditor.Options {
     var seen = Set<ImageEditor.Mode>()
     let unique = modes.filter { seen.insert($0).inserted }
     return unique.isEmpty ? ImageEditor.Mode.allCases : unique
+  }
+
+  /// The adjustments the Adjust mode will show, deduped, order-preserved.
+  ///
+  /// An empty input falls back to every adjustment.
+  public static func resolvedAdjustments(
+    from adjustments: [ImageEditor.Adjustment]
+  ) -> [ImageEditor.Adjustment] {
+    var seen = Set<ImageEditor.Adjustment>()
+    let unique = adjustments.filter { seen.insert($0).inserted }
+    return unique.isEmpty ? ImageEditor.Adjustment.allCases : unique
   }
 
   /// Whether the mode toolbar should be visible.

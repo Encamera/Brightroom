@@ -30,7 +30,7 @@ extension ImageEditor {
   /// value onto the corresponding member of the feature: a member of
   /// `ImageEditorFeature.Effects`, evaluated before the local blur and the
   /// final crop, or `ImageEditorFeature.vignette`, evaluated after the crop.
-  enum Adjustment: CaseIterable, Identifiable, Equatable {
+  public enum Adjustment: CaseIterable, Identifiable, Equatable, Sendable {
     case exposure
     case brightness
     case contrast
@@ -44,7 +44,7 @@ extension ImageEditor {
     case vignette
     case grain
 
-    var id: Self { self }
+    public var id: Self { self }
 
     var title: String {
       switch self {

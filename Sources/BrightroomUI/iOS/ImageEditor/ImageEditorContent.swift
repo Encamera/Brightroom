@@ -61,8 +61,7 @@ struct ImageEditorContent: View {
   @State private var isSelectingAspectRatio = false
   @State private var editingMode: ImageEditor.Mode
   @State private var localBlurState = LocalBlurState()
-  @State private var adjustmentParameter: ImageEditor.Adjustment =
-    .exposure
+  @State private var adjustmentParameter: ImageEditor.Adjustment
 
   init(
     document: Binding<ImageEditorDocument>,
@@ -80,6 +79,8 @@ struct ImageEditorContent: View {
     self.onCancel = onCancel
     let resolved = ImageEditor.Options.resolvedModes(from: options.modes)
     self._editingMode = State(initialValue: resolved.first ?? .crop)
+    let resolvedAdjustments = ImageEditor.Options.resolvedAdjustments(from: options.adjustments)
+    self._adjustmentParameter = State(initialValue: resolvedAdjustments.first ?? .exposure)
     self._session = State(
       initialValue: ImageEditorSession(documentAtStart: document.wrappedValue)
     )
@@ -172,6 +173,7 @@ struct ImageEditorContent: View {
               filters: options.filters,
               filterPreviewBaseImage: previewSourceLoader.previewSource?.thumbnail,
               currentFeature: displayedFeature,
+              adjustments: ImageEditor.Options.resolvedAdjustments(from: options.adjustments),
               adjustmentParameter: adjustmentParameter,
               localizedStrings: localizedStrings,
               straightenAngle: straightenAngle,
@@ -710,6 +712,7 @@ private struct ControlHost: View {
   let filters: [FilterFeature]
   let filterPreviewBaseImage: CIImage?
   let currentFeature: ImageEditorFeature?
+  let adjustments: [ImageEditor.Adjustment]
   let adjustmentParameter: ImageEditor.Adjustment
   let localizedStrings: ImageEditor.LocalizedStrings
   let straightenAngle: Angle?
@@ -767,6 +770,7 @@ private struct ControlHost: View {
 
       case .adjust:
         AdjustmentsControl(
+          adjustments: adjustments,
           selection: adjustmentParameter,
           sliderValue: currentFeature.map {
             adjustmentParameter.sliderValue(in: $0)
@@ -1241,6 +1245,7 @@ private struct FilterChip: View {
 /// Parameter selector plus value slider for ImageEditor's Adjust mode.
 private struct AdjustmentsControl: View {
 
+  let adjustments: [ImageEditor.Adjustment]
   let selection: ImageEditor.Adjustment
   let sliderValue: Double
   let localizedStrings: ImageEditor.LocalizedStrings
@@ -1262,7 +1267,7 @@ private struct AdjustmentsControl: View {
     VStack(spacing: 4) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 16) {
-          ForEach(ImageEditor.Adjustment.allCases) { parameter in
+          ForEach(adjustments) { parameter in
             AdjustmentButton(
               parameter: parameter,
               title: localizedStrings.title(for: parameter),
